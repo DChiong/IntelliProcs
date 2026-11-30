@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntelliProc – Supplier Canvassing Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+
+  <div class="app-shell">
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+      <div id="topbar-container"></div>
+
+      <main class="page-container">
+
+        <div class="page-header-row">
+          <div class="page-title-group">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="badge badge-success">Supplier Canvassing</span>
+              <span class="text-muted" style="font-size: 0.82rem;">Responsible: <strong>Official Canvassers</strong></span>
+              <span class="badge badge-warning" id="deadlinePill">3-Day Retrieval Countdown</span>
+            </div>
+            <h1>Supplier Canvassing & Quotation Retrieval</h1>
+            <p>Deliver RFQs to qualified suppliers, retrieve quotations with business permits and PhilGEPS numbers within the 3-day deadline.</p>
+          </div>
+          <div class="header-action-group">
+            <a href="workflow-tracker.html" class="btn btn-secondary">Workflow Tracker</a>
+            <button type="button" class="btn btn-danger" id="btnReportFailedCanvass">
+              3-Day Non-Compliance (Endorse to GSU)
+            </button>
+            <button type="button" class="btn btn-primary" id="btnEndorseToBidOpening">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+              </svg>
+              <span id="btnEndorseCanvassLabel">Endorse Canvass to GSU for Bid Opening</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Role Guidance -->
+        <div class="notification-banner success" style="margin-bottom: 24px;">
+          <div class="notification-banner-content">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+              <strong>Canvassing Desk:</strong> Record up to <strong>3 suppliers</strong> (SVP / Lease of Real Property &amp; Venue) or strictly <strong>1 sole supplier</strong> for <strong>Direct Contracting</strong> (no Bid Opening — endorses straight to NOA).
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Reference Selector -->
+        <div class="card" style="padding: 16px 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: #FAFDFB;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-weight: 700; font-size: 0.85rem; color: var(--color-deep-green);">Select Canvass Record:</span>
+            <select id="canvassRecordSelector" class="form-input" style="padding: 6px 14px; height: 38px; width: 340px; font-weight: 600;">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div id="methodRuleBadge">
+            <!-- Injected Rule Pill -->
+          </div>
+        </div>
+
+        <!-- Method-Specific Supplier Requirement Box -->
+        <div id="methodRuleBox" style="padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 24px; background: #FAFDFB; border: 1px solid var(--color-border);">
+          <!-- Dynamic rule description -->
+        </div>
+
+        <!-- Supplier Quotations Table -->
+        <div class="content-panel" style="margin-bottom: 30px;">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h3>Recorded Supplier Quotations & Document Attachments</h3>
+              <p>Every retrieved quotation must be accompanied by a Business Permit / DTI Certificate and valid PhilGEPS number.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span class="badge badge-info" id="supplierCountBadge">0 / 3 Suppliers</span>
+              <button class="btn btn-secondary btn-sm" id="btnAddQuoteModalBtn">+ Add Supplier Quotation</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table" id="quotesTable">
+              <thead>
+                <tr>
+                  <th>Supplier Name</th>
+                  <th>Contact Details</th>
+                  <th>Business Permit / DTI</th>
+                  <th>PhilGEPS No.</th>
+                  <th>Quoted Price</th>
+                  <th>Retrieval Date</th>
+                  <th>Receiving Copy (Pg 1 & 2)</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="quotesTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Modal: Add Supplier Quote -->
+        <div class="modal-overlay" id="addQuoteModal">
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3 class="modal-title">Record Retrieved Supplier Quotation</h3>
+              <button class="modal-close-btn" data-modal-close>✕</button>
+            </div>
+            <div class="modal-body">
+              <form id="addQuoteForm">
+                <div class="form-group">
+                  <label class="form-label" for="quoteSupplierSelect">Select Registered Supplier *</label>
+                  <select id="quoteSupplierSelect" class="form-input" required>
+                    <!-- Populated by JS from registered suppliers -->
+                  </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="quoteTin">TIN (VAT / NON-VAT) *</label>
+                    <input type="text" id="quoteTin" class="form-input" placeholder="e.g. 123-456-789-000 (VAT)" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="quoteCompliance">Tech Specs Compliance *</label>
+                    <select id="quoteCompliance" class="form-input" required>
+                      <option value="Comply" selected>Comply</option>
+                      <option value="Not Comply">Not Comply</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                  <div class="form-group">
+                    <label class="form-label" for="quotePrice">Quoted Total Price (₱) *</label>
+                    <input type="number" id="quotePrice" class="form-input" style="font-weight: 700; color: var(--color-deep-green);" step="0.01" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="quoteDate">Date Retrieved from Supplier *</label>
+                    <input type="date" id="quoteDate" class="form-input" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="quoteHasPermit" checked required>
+                    <span>Copy of 2026 Mayor’s / Business Permit (or 2025 + Renewal OR)</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="quoteHasPhilgeps" checked required>
+                    <span>PhilGEPS Registration Number + Screenshot Copy Attached</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="quoteHasPhilHealth" checked>
+                    <span>Proof of PhilHealth Contribution (Dec 2024 – May 2026)</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="quoteReceivingCopy" checked required>
+                    <span>Receiving Copy of RFQ (Pages 1 & 2) stamped & signed by supplier</span>
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                  Save Supplier Quotation
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/workflow-store.js?v=19"></script>
+  <script src="../js/main.js?v=26"></script>
+  <script src="../js/navigation.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSidebar('canvassing');
+      renderTopbar();
+
+      const selector = document.getElementById('canvassRecordSelector');
+      const records = window.workflowStore.getRecords();
+      const suppliers = window.workflowStore.getSuppliers();
+      const methodBadge = document.getElementById('methodRuleBadge');
+      const methodRuleBox = document.getElementById('methodRuleBox');
+      const tbody = document.getElementById('quotesTableBody');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryId = urlParams.get('id');
+
+      function populateCanvassSelector(preferredId = '') {
+        const pending = window.workflowStore.getRecords().filter(r => canActOnStep(r, 8));
+        if (pending.length === 0) {
+          selector.innerHTML = `<option value="">-- No Pending RFQs for Canvassing --</option>`;
+          selector.value = '';
+          return pending;
+        }
+        selector.innerHTML = pending.map(r => `
+          <option value="${r.id}">${r.rfqNumber !== 'Unassigned' ? r.rfqNumber : r.prNumber} (${r.procurementMethod})</option>
+        `).join('');
+        if (preferredId && pending.some(r => r.id === preferredId)) {
+          selector.value = preferredId;
+        }
+        return pending;
+      }
+
+      function isDirectContracting(r) {
+        return !!(r && r.procurementMethod === 'Direct Contracting');
+      }
+
+      function getMaxCanvassSuppliers(r) {
+        return isDirectContracting(r) ? 1 : 3;
+      }
+
+      const supplierCountBadge = document.getElementById('supplierCountBadge');
+      const addQuoteBtn = document.getElementById('btnAddQuoteModalBtn');
+      const endorseCanvassLabel = document.getElementById('btnEndorseCanvassLabel');
+
+      function clearCanvassForm() {
+        methodBadge.innerHTML = '';
+        methodRuleBox.innerHTML = `<span class="text-muted">No pending RFQ currently endorsed to Canvassing.</span>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 30px;">No pending RFQ selected.</td></tr>`;
+        if (supplierCountBadge) {
+          supplierCountBadge.className = 'badge badge-info';
+          supplierCountBadge.textContent = `0 / 3 Suppliers`;
+        }
+        if (addQuoteBtn) addQuoteBtn.textContent = '+ Add Supplier Quotation';
+        if (endorseCanvassLabel) endorseCanvassLabel.textContent = 'Endorse Canvass to GSU for Bid Opening';
+        document.getElementById('addQuoteForm')?.reset();
+        enforceStepGate(null, 8, ['#btnEndorseToBidOpening', '#btnAddQuoteModalBtn', '#btnReportFailedCanvass']);
+      }
+
+      const pendingCanvassRecords = populateCanvassSelector(queryId || '');
+
+      function loadRecordCanvass(id) {
+        const r = window.workflowStore.getRecordById(id);
+        if (!r) return;
+
+        const m = r.procurementMethod;
+        const maxSuppliers = getMaxCanvassSuppliers(r);
+        const directNoa = isDirectContracting(r);
+        let ruleSummary = '';
+
+        if (m === 'Small Value Procurement') {
+          methodBadge.innerHTML = `<span class="badge badge-success">Small Value Procurement: Min 1 RFQ</span>`;
+          ruleSummary = `<strong>Small Value Procurement Rule:</strong> Requires at least one (1) RFQ with quoted price. Delivering to 3 suppliers is standard practice, with 3-day retrieval deadline.`;
+        } else if (m === 'Public Bidding') {
+          methodBadge.innerHTML = `<span class="badge badge-info">Public Bidding: Competitive Bids</span>`;
+          ruleSummary = `<strong>Public Bidding Rule:</strong> Competitive bidding requirements apply. Record all responsive vendor bids and eligibility documents.`;
+        } else if (m === 'Direct Acquisition') {
+          methodBadge.innerHTML = `<span class="badge badge-info">Direct Acquisition: 1 Supplier</span>`;
+          ruleSummary = `<strong>Direct Acquisition Rule:</strong> Direct retail/acquisition from qualified supplier/provider.`;
+        } else if (m === 'Direct Retail Purchase') {
+          methodBadge.innerHTML = `<span class="badge badge-info">Direct Retail Purchase: 1 Supplier</span>`;
+          ruleSummary = `<strong>Direct Retail Purchase Rule:</strong> Direct retail purchase from an authorized retail supplier with official receipt/quotation.`;
+        } else if (m === 'Direct Contracting') {
+          methodBadge.innerHTML = `<span class="badge badge-success">Direct Contracting: 1 Sole Supplier → Straight to NOA</span>`;
+          ruleSummary = `<strong>Direct Contracting Rule:</strong> Strictly <strong>1 sole supplier only</strong>. <strong>No Bid Opening / AOQ required</strong> — once the supplier quotation is recorded, endorse straight to the <strong>BAC Secretariat for Notice of Award (NOA)</strong>.`;
+        } else if (m === 'Agency-to-Agency') {
+          methodBadge.innerHTML = `<span class="badge badge-info">Agency-to-Agency</span>`;
+          ruleSummary = `<strong>Agency-to-Agency Rule:</strong> Procurement from servicing government agency with MOA/cost proposal.`;
+        } else if (m === 'Lease of Real Property and Venue') {
+          methodBadge.innerHTML = `<span class="badge badge-warning">Lease of Real Property & Venue</span>`;
+          ruleSummary = `<strong>Lease of Real Property and Venue Rule:</strong> Canvass and evaluate qualified venues/properties with rating criteria.`;
+        } else {
+          methodBadge.innerHTML = `<span class="badge badge-success">${m}: Min 1 RFQ</span>`;
+          ruleSummary = `<strong>${m} Rule:</strong> Record supplier quotations with Business Permit, PhilGEPS, and signed receiving copy within 3 days.`;
+        }
+
+        methodRuleBox.innerHTML = ruleSummary;
+
+        if (endorseCanvassLabel) {
+          endorseCanvassLabel.textContent = directNoa
+            ? 'Endorse Straight to NOA (BAC Secretariat)'
+            : 'Endorse Canvass to GSU for Bid Opening';
+        }
+
+        // Populate table quotes
+        const quotes = (r.step8Data && r.step8Data.quotesReceived) || [];
+        if (supplierCountBadge) {
+          supplierCountBadge.textContent = `${quotes.length} / ${maxSuppliers} Supplier${maxSuppliers > 1 ? 's' : ''}`;
+          supplierCountBadge.className = quotes.length >= maxSuppliers ? 'badge badge-success' : 'badge badge-info';
+        }
+        if (quotes.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--color-text-muted); padding: 30px;">No quotations recorded yet. Click "+ Add Supplier Quotation" to record ${directNoa ? 'the sole supplier quotation (max 1 supplier for Direct Contracting)' : `received vendor bids (max ${maxSuppliers} suppliers)`}.</td></tr>`;
+        } else {
+          tbody.innerHTML = quotes.map((q, idx) => {
+            const matchedSup = suppliers.find(s => s.id === q.supplierId || s.name === q.supplierName);
+            return `
+            <tr>
+              <td>
+                <div class="item-name">${q.supplierName}</div>
+                <div class="item-category">${q.supplierId}</div>
+              </td>
+              <td>${matchedSup ? matchedSup.contact : 'Registered Supplier'}</td>
+              <td><span class="badge ${q.hasPermit !== false ? 'badge-success' : 'badge-danger'}">${q.hasPermit !== false ? 'Verified Permit' : 'Missing'}</span></td>
+              <td><span class="code-pill">${matchedSup ? matchedSup.philgepsNo : 'PhilGEPS Verified'}</span></td>
+              <td class="amount-cell text-deep">${formatCurrency(q.quotedPrice)}</td>
+              <td>${q.dateReceived}</td>
+              <td>
+                <span class="badge badge-success">✓ Received (Pg 1 & 2)</span>
+              </td>
+              <td style="text-align: right;">
+                <button class="btn btn-sm btn-danger" onclick="deleteQuote(${idx})">Remove</button>
+              </td>
+            </tr>
+          `;
+          }).join('');
+        }
+        enforceStepGate(r, 8, ['#btnEndorseToBidOpening', '#btnAddQuoteModalBtn', '#btnReportFailedCanvass']);
+
+        // Enforce maximum supplier limit per mode (1 for Direct Contracting, 3 otherwise)
+        if (addQuoteBtn && canActOnStep(r, 8)) {
+          const atMax = quotes.length >= maxSuppliers;
+          addQuoteBtn.disabled = atMax;
+          addQuoteBtn.style.opacity = atMax ? '0.55' : '';
+          addQuoteBtn.style.cursor = atMax ? 'not-allowed' : '';
+          addQuoteBtn.textContent = atMax
+            ? (directNoa ? 'Max 1 Supplier Reached (Direct Contracting)' : `Max ${maxSuppliers} Suppliers Reached`)
+            : '+ Add Supplier Quotation';
+          addQuoteBtn.title = atMax ? `Maximum of ${maxSuppliers} supplier${maxSuppliers > 1 ? 's' : ''} reached. Remove one to replace.` : '';
+        }
+      }
+
+      selector.addEventListener('change', () => {
+        if (!selector.value) clearCanvassForm();
+        else loadRecordCanvass(selector.value);
+      });
+      if (pendingCanvassRecords.length > 0) loadRecordCanvass(selector.value);
+      else clearCanvassForm();
+
+      // Populate Modal Suppliers
+      const supSelect = document.getElementById('quoteSupplierSelect');
+      supSelect.innerHTML = suppliers.map(s => `
+        <option value="${s.id}">${s.name} (${s.philgepsNo})</option>
+      `).join('');
+      document.getElementById('quoteDate').valueAsDate = new Date();
+
+      document.getElementById('btnAddQuoteModalBtn').addEventListener('click', () => {
+        const r = window.workflowStore.getRecordById(selector.value);
+        const maxSuppliers = getMaxCanvassSuppliers(r);
+        const existingQuotes = (r && r.step8Data && r.step8Data.quotesReceived) || [];
+        if (existingQuotes.length >= maxSuppliers) {
+          alert(`Maximum Limit Reached: ${isDirectContracting(r) ? 'Direct Contracting allows strictly 1 sole supplier only.' : `A Canvasser can record a maximum of ${maxSuppliers} suppliers per procurement case.`}`);
+          return;
+        }
+        document.getElementById('addQuoteModal').classList.add('active');
+      });
+
+      // Add Quote Form Submit
+      document.getElementById('addQuoteForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(r, 8)) {
+          alert('Action Blocked: This RFQ has not been endorsed to the Canvasser yet.');
+          return;
+        }
+
+        const maxSuppliers = getMaxCanvassSuppliers(r);
+        if (!r.step8Data) r.step8Data = { quotesReceived: [] };
+        if (!r.step8Data.quotesReceived) r.step8Data.quotesReceived = [];
+
+        if (r.step8Data.quotesReceived.length >= maxSuppliers) {
+          alert(`Maximum Limit Reached: ${isDirectContracting(r) ? 'Direct Contracting allows strictly 1 sole supplier only.' : `Only up to ${maxSuppliers} suppliers can be recorded by the Canvasser.`}`);
+          document.getElementById('addQuoteModal').classList.remove('active');
+          return;
+        }
+
+        const supId = supSelect.value;
+        if (r.step8Data.quotesReceived.some(q => q.supplierId === supId)) {
+          alert('Validation Error: This supplier has already been recorded for this canvass. Please select a different supplier.');
+          return;
+        }
+
+        const supObj = suppliers.find(s => s.id === supId);
+        const price = parseFloat(document.getElementById('quotePrice').value) || 0;
+        const date = document.getElementById('quoteDate').value;
+        const tin = document.getElementById('quoteTin').value.trim();
+        const compliance = document.getElementById('quoteCompliance').value;
+
+        // Rule from DOCS/RFQ.xlsx Annex B Clause 4: Quotation exceeding ABC shall be rejected
+        if (price > r.abc) {
+          alert(`Rejected per RFQ Annex B Clause 4: Quoted price (${formatCurrency(price)}) exceeds the Approved Budget for the Contract (${formatCurrency(r.abc)}).`);
+          return;
+        }
+
+        r.step8Data.quotesReceived.push({
+          supplierId: supId,
+          supplierName: supObj ? supObj.name : 'Vendor',
+          tin: tin || 'VAT Registered',
+          compliance: compliance,
+          quotedPrice: price,
+          dateReceived: date,
+          hasPermit: document.getElementById('quoteHasPermit').checked,
+          hasPhilgeps: document.getElementById('quoteHasPhilgeps').checked,
+          hasPhilHealth: document.getElementById('quoteHasPhilHealth').checked,
+          receivingCopyReturned: document.getElementById('quoteReceivingCopy').checked
+        });
+
+        window.workflowStore.saveRecord(r);
+        e.target.reset();
+        document.getElementById('quoteDate').valueAsDate = new Date();
+        document.getElementById('addQuoteModal').classList.remove('active');
+        loadRecordCanvass(selector.value);
+        alert(`Quotation of ₱${price.toLocaleString()} from ${supObj.name} successfully recorded!`);
+      });
+
+      window.deleteQuote = function(index) {
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!r || !r.step8Data || !r.step8Data.quotesReceived) return;
+        r.step8Data.quotesReceived.splice(index, 1);
+        window.workflowStore.saveRecord(r);
+        loadRecordCanvass(selector.value);
+      };
+
+      // Endorse Canvass (Direct Contracting -> Straight to Step 11 NOA | Others -> Step 9 Bid Opening)
+      document.getElementById('btnEndorseToBidOpening').addEventListener('click', () => {
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(r, 8)) {
+          alert('Action Blocked: This RFQ has not been endorsed to the Canvasser yet.');
+          return;
+        }
+
+        const quotes = (r.step8Data && r.step8Data.quotesReceived) || [];
+        const m = r.procurementMethod;
+
+        // Strict business rule validation per method:
+        if (m === 'Shopping 52.1(b)' && quotes.length < 3) {
+          alert(`Validation Error: Shopping 52.1(b) strictly requires at least 3 RFQs with quoted prices. Currently only ${quotes.length} recorded.`);
+          return;
+        }
+
+        if (quotes.length === 0) {
+          alert(`Validation Error: Please record at least 1 supplier quotation before endorsing.`);
+          return;
+        }
+
+        if (isDirectContracting(r)) {
+          if (quotes.length > 1) {
+            alert('Validation Error: Direct Contracting allows strictly 1 sole supplier only. Please remove extra suppliers.');
+            return;
+          }
+          const soleQuote = quotes[0];
+          r.currentStep = 11; // Skip Bid Opening (9) & BAC Review (10) -> Straight to BAC Sec NOA (11)!
+          r.status = 'Pending BAC Secretariat – Prepare NOA (Direct Contracting)';
+          r.failedBidding = false;
+          r.step8Data.canvassingCompleted = true;
+          r.step8Data.directToNoa = true;
+          r.step9Data = {
+            skipped: true,
+            skippedReason: 'Direct Contracting – 1 Sole Supplier (No Bid Opening, Straight to NOA)',
+            winningSupplier: soleQuote.supplierName,
+            winningSupplierId: soleQuote.supplierId,
+            winningPrice: soleQuote.quotedPrice,
+            awardDate: soleQuote.dateReceived
+          };
+
+          window.workflowStore.saveRecord(r);
+          window.workflowStore.addAuditHistory(
+            r.id,
+            8,
+            'Canvassers',
+            `Completed Direct Contracting Canvass (1 Sole Supplier: ${soleQuote.supplierName} – ${formatCurrency(soleQuote.quotedPrice)})`,
+            'Direct Contracting: No Bid Opening / AOQ required. Endorsed straight to BAC Secretariat for Notice of Award (NOA).'
+          );
+
+          populateCanvassSelector();
+          clearCanvassForm();
+          alert(`Direct Contracting Canvass Complete!\nSole Supplier: ${soleQuote.supplierName} (${formatCurrency(soleQuote.quotedPrice)})\n\nSkipped Bid Opening and endorsed straight to BAC Secretariat for Notice of Award (NOA).`);
+          window.location.href = `../dashboard.html?id=${r.id}#workflowTrackerSection`;
+          return;
+        }
+
+        r.currentStep = 9; // Moves to GSU Bid Opening & AOQ!
+        r.status = 'Pending GSU Bid Opening & AOQ';
+        r.step8Data.canvassingCompleted = true;
+
+        window.workflowStore.saveRecord(r);
+        window.workflowStore.addAuditHistory(
+          r.id,
+          8,
+          'Canvassers',
+          `Completed Canvassing with ${quotes.length} quotations retrieved`,
+          'Endorsed to GSU for Bid Opening and Abstract of Quotation preparation.'
+        );
+
+        populateCanvassSelector();
+        clearCanvassForm();
+        alert(`Canvassing Complete! Results endorsed to GSU for Bid Opening & Abstract of Quotation (AOQ).`);
+        window.location.href = `../dashboard.html?id=${r.id}#workflowTrackerSection`;
+      });
+
+      // Report 3-Day Supplier Non-Compliance -> Endorse to GSU for Failed Bidding Declaration & AOQ (No Price)
+      document.getElementById('btnReportFailedCanvass').addEventListener('click', () => {
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(r, 8)) {
+          alert('Action Blocked: This RFQ has not been endorsed to the Canvasser yet.');
+          return;
+        }
+
+        const reason = prompt(
+          'Enter 3-day non-compliance details (at least 1 supplier failed to comply with requirements within 3 days):',
+          'At least 1 supplier failed to submit/comply with mandatory RFQ documentary requirements within the 3-day deadline.'
+        );
+        if (!reason || !reason.trim()) return;
+
+        r.currentStep = 9;
+        r.status = 'Pending GSU Failed Bidding Declaration & AOQ';
+        r.failedBiddingFlag = true;
+        r.step8Data = {
+          ...(r.step8Data || { quotesReceived: [] }),
+          canvassingCompleted: true,
+          failedCanvass: true,
+          failedReason: reason.trim(),
+          reportedDate: new Date().toISOString().replace('T', ' ').substring(0, 16)
+        };
+
+        window.workflowStore.addAuditHistory(
+          r.id,
+          8,
+          'Canvassers',
+          'Reported 3-Day Supplier Non-Compliance – Endorsed to GSU for Failed Bidding',
+          reason.trim()
+        );
+
+        window.workflowStore.saveRecord(r);
+        populateCanvassSelector();
+        clearCanvassForm();
+        alert(`Non-Compliance Reported!\n\nEndorsed to GSU to announce Failed Bidding, create AOQ (No Price Quotation), and forward to BAC Head Secretariat.`);
+        window.location.href = `../dashboard.html?id=${r.id}#workflowTrackerSection`;
+      });
+    });
+  </script>
+</body>
+</html>

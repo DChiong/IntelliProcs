@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntelliProc – PRO IX BAC Review & Recommendation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+
+<body>
+
+  <div class="app-shell">
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+      <div id="topbar-container"></div>
+
+      <main class="page-container">
+
+        <div class="page-header-row">
+          <div class="page-title-group">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="badge badge-success">BAC Review</span>
+              <span class="text-muted" style="font-size: 0.82rem;">Responsible: <strong>PRO IX Bids & Awards Committee
+                  (BAC)</strong></span>
+              <span class="badge badge-neutral" style="font-size: 0.75rem;">Committee Review Stage</span>
+            </div>
+            <h1>PRO IX BAC Review & Recommendation of Award</h1>
+            <p>Validate procurement compliance, review Abstract of Quotation (AOQ), approve recommendation for Notice of
+              Award, and endorse directly to the BAC Secretariat.</p>
+          </div>
+          <div class="header-action-group">
+            <a href="workflow-tracker.html" class="btn btn-secondary">Workflow Tracker</a>
+          </div>
+        </div>
+
+        <!-- Role Guidance -->
+        <div class="notification-banner success" style="margin-bottom: 24px;">
+          <div class="notification-banner-content">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <strong>PRO IX BAC Desk:</strong> Review the Abstract of Quotation (AOQ) dossier, verify compliance, and endorse approved recommendations exclusively to the <strong>BAC Secretariat</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-card-container">
+          <!-- Left: Dossier Review -->
+          <div class="card" style="padding: 30px;">
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--color-border-light); padding-bottom: 12px;">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--color-deep-green);">
+                Procurement Case & Abstract of Quotation Review
+              </h3>
+              <select id="bacRecordSelector" class="form-input"
+                style="width: 280px; padding: 6px 12px; height: 36px; font-weight: 600;">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <div id="bacDossierContent">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Right: Committee Sign-off & Recommendation -->
+          <div>
+            <div class="upload-instructions-card">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--color-deep-green); margin-bottom: 8px;">
+                BAC Action & Recommendation
+              </h3>
+              <p style="font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Recommending award triggers handoff to the <strong>BAC Secretariat</strong> to draft the official Notice
+                of Award (NOA).
+              </p>
+
+              <form id="bacResolutionForm">
+                <div class="form-group">
+                  <label class="form-label">Reviewing Committee</label>
+                  <input type="text" class="form-input" value="Bids and Awards Committee (PRO IX)" readonly>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="bacResolutionRemarks">BAC Resolution Remarks & Recommendation *</label>
+                  <textarea id="bacResolutionRemarks" class="form-input"
+                    style="height: 100px; padding: 12px; resize: vertical;"
+                    required>RESOLVED to approve the Abstract of Quotation and endorse exclusively to the BAC Secretariat for preparation and issuance of the Notice of Award to the winning bidder.</textarea>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+                  <button type="submit" class="btn btn-primary" style="padding: 12px;">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Approve Recommendation &amp; Endorse to BAC Sec
+                  </button>
+                  <button type="button" class="btn btn-danger" id="btnDisapproveBac" style="padding: 10px;">
+                    Disapprove / Return to End-User
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/workflow-store.js?v=19"></script>
+  <script src="../js/main.js?v=26"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSidebar('bac-review');
+      renderTopbar();
+
+      const selector = document.getElementById('bacRecordSelector');
+      const dossier = document.getElementById('bacDossierContent');
+      const records = window.workflowStore.getRecords();
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryId = urlParams.get('id');
+
+      function populateBacSelector(preferredId = '') {
+        const pending = window.workflowStore.getRecords().filter(r => canActOnStep(r, 10));
+        if (pending.length === 0) {
+          selector.innerHTML = `<option value="">-- No Pending AOQs for BAC Review --</option>`;
+          selector.value = '';
+          return pending;
+        }
+        selector.innerHTML = pending.map(r => `
+          <option value="${r.id}">${r.rfqNumber !== 'Unassigned' ? r.rfqNumber : r.prNumber} (${r.status})</option>
+        `).join('');
+        if (preferredId && pending.some(r => r.id === preferredId)) {
+          selector.value = preferredId;
+        }
+        return pending;
+      }
+
+      function clearBacForm() {
+        dossier.innerHTML = `<p class="text-muted" style="padding: 24px 0; text-align: center;">No pending Abstract of Quotation (AOQ) endorsed to PRO IX BAC Review.</p>`;
+        const remEl = document.getElementById('bacResolutionRemarks');
+        if (remEl) remEl.value = '';
+        enforceStepGate(null, 10, ['#bacResolutionForm button[type="submit"]', '#btnDisapproveBac']);
+      }
+
+      const pendingBacRecords = populateBacSelector(queryId || '');
+
+      function renderBacDossier(id) {
+        const r = window.workflowStore.getRecordById(id);
+        if (!r) return;
+
+        const winSup = (r.step9Data && r.step9Data.winningSupplier) || 'Apex Infotech Solutions Inc.';
+        const winPrice = (r.step9Data && r.step9Data.winningPrice) || 435000.00;
+
+        dossier.innerHTML = `
+          <div style="background: var(--color-canvas); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--color-border); margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+              <div>
+                <span class="code-pill" style="font-size: 0.88rem; font-weight: 800;">${r.prNumber}</span>
+                <span class="badge badge-success" style="margin-left: 8px;">${r.status}</span>
+              </div>
+              <div class="amount-cell text-deep" style="font-size: 1.3rem;">
+                ${formatCurrency(r.abc)}
+              </div>
+            </div>
+
+            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--color-deep-green); margin-bottom: 6px;">
+              ${r.title}
+            </h4>
+
+            <div style="margin-top: 14px; background: #FFFFFF; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+              <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); font-weight: 700; margin-bottom: 4px;">
+                Recommended Winning Bidder:
+              </div>
+              <div style="font-size: 1.1rem; font-weight: 800; color: var(--color-deep-green);">
+                ${winSup}
+              </div>
+              <div style="font-size: 0.95rem; font-weight: 700; color: var(--color-brand-green); margin-top: 2px;">
+                Bid Offer: ${formatCurrency(winPrice)} (Savings: ${formatCurrency(r.abc - winPrice)})
+              </div>
+            </div>
+          </div>
+
+          <!-- Document Compliance Checklist for BAC -->
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--color-deep-green); margin-bottom: 12px;">
+            BAC Verification Checklist
+          </h4>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+              <span style="font-size: 0.85rem; font-weight: 600;">1. Abstract of Quotation (AOQ) Signed by End-User</span>
+              <span class="badge badge-success">Verified</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+              <span style="font-size: 0.85rem; font-weight: 600;">2. Supplier Business Permit & PhilGEPS Certification</span>
+              <span class="badge badge-success">Verified</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+              <span style="font-size: 0.85rem; font-weight: 600;">3. Omnibus Sworn Statement (if ABC > ₱50,000)</span>
+              <span class="badge ${r.abc > 50000 ? 'badge-success' : 'badge-neutral'}">
+                ${r.abc > 50000 ? 'Complied' : 'Not Required'}
+              </span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
+              <span style="font-size: 0.85rem; font-weight: 600;">4. Income/Business Tax Return (if SVP > ₱500k)</span>
+              <span class="badge ${r.abc > 500000 ? 'badge-success' : 'badge-neutral'}">
+                ${r.abc > 500000 ? 'Complied' : 'Not Required'}
+              </span>
+            </div>
+          </div>
+        `;
+        enforceStepGate(r, 10, ['#bacResolutionForm button[type="submit"]', '#btnDisapproveBac']);
+      }
+
+      selector.addEventListener('change', () => {
+        if (!selector.value) clearBacForm();
+        else renderBacDossier(selector.value);
+      });
+      if (pendingBacRecords.length > 0) renderBacDossier(selector.value);
+      else clearBacForm();
+
+      // Submit Resolution -> Moves to Step 11 (BAC Secretariat)
+      document.getElementById('bacResolutionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(r, 10)) {
+          alert('Action Blocked: This AOQ has not been endorsed to PRO IX BAC Review yet.');
+          return;
+        }
+
+        const remarks = document.getElementById('bacResolutionRemarks').value;
+        r.currentStep = 11; // Moves to Step 11: BAC Secretariat NOA!
+        r.status = 'Pending Notice of Award (NOA) Preparation';
+
+        r.step10Data = {
+          bacRecommended: true,
+          bacChairperson: 'Dr. Fernando Gomez (BAC Chair)',
+          resolutionDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          remarks: remarks
+        };
+
+        window.workflowStore.addAuditHistory(
+          r.id,
+          10,
+          'PRO IX BAC',
+          'Approved Recommendation of Award to Winning Bidder',
+          remarks
+        );
+
+        window.workflowStore.saveRecord(r);
+        populateBacSelector();
+        clearBacForm();
+        alert(`BAC Resolution approved and endorsed to BAC Secretariat to prepare the official Notice of Award (NOA).`);
+        window.location.href = `../dashboard.html?id=${r.id}#workflowTrackerSection`;
+      });
+
+      document.getElementById('btnDisapproveBac').addEventListener('click', () => {
+        const r = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(r, 10)) {
+          alert('Action Blocked: This AOQ has not been endorsed to PRO IX BAC Review yet.');
+          return;
+        }
+        const remarks = prompt("Enter specific reason for committee disapproval:", "Disapproved due to unresolved pricing discrepancy in canvass.");
+        if (!remarks) return;
+        r.status = 'Disapproved by BAC';
+        r.disapproved = true;
+        r.disapprovalRemarks = remarks;
+        window.workflowStore.addAuditHistory(r.id, 10, 'PRO IX BAC', 'Disapproved Recommendation', remarks);
+        window.workflowStore.saveRecord(r);
+        populateBacSelector();
+        clearBacForm();
+        alert("Transaction marked as Disapproved by BAC.");
+        window.location.href = `../dashboard.html?id=${r.id}#workflowTrackerSection`;
+      });
+    });
+  </script>
+</body>
+
+</html>

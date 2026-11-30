@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntelliProc – GSU Procurement Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+
+  <div class="app-shell">
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+      <div id="topbar-container"></div>
+
+      <main class="page-container">
+        
+        <div class="page-header-row">
+          <div class="page-title-group">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="badge badge-success">GSU Procurement Desk</span>
+              <span class="text-muted" style="font-size: 0.82rem;">Responsible: <strong>General Services Unit (GSU)</strong></span>
+              <span class="badge badge-neutral" style="font-size: 0.75rem;">CO No. 2018-026</span>
+            </div>
+            <h1>GSU Procurement Desk & Monitoring</h1>
+            <p>Assign official PR Numbers, recommend approval to ORVP/HoPE, encode approved PRs in the monitoring sheet, and approve RFQs for canvassing.</p>
+          </div>
+          <div class="header-action-group">
+            <a href="workflow-tracker.html" class="btn btn-secondary">Workflow Tracker</a>
+          </div>
+        </div>
+
+        <!-- Role Alert helper -->
+        <div class="notification-banner success" style="margin-bottom: 24px;">
+          <div class="notification-banner-content">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+              <strong>GSU Action Desk:</strong> Manage PR Number assignment, monitoring sheet encoding, and RFQ approvals for supplier canvassing.
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: Incoming PRs Needing PR Number & Recommendation (Step 4 Queue) -->
+        <div class="content-panel" style="margin-bottom: 32px;">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h3>PR Number Assignment Queue</h3>
+              <p>Endorsed by End-Users. Require validation against PPMP, official PR number tagging, and recommendation to ORVP/HoPE.</p>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Procurement ID</th>
+                  <th>Project Title & Purpose</th>
+                  <th>Requesting Unit</th>
+                  <th>Approved ABC</th>
+                  <th>Method</th>
+                  <th>Action Needed</th>
+                </tr>
+              </thead>
+              <tbody id="step4QueueTableBody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 2: Approved PRs Returned from ORVP Needing Monitoring Encoding (Step 6 Queue) -->
+        <div class="content-panel" style="margin-bottom: 32px;">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h3>Approved PR Monitoring Queue</h3>
+              <p>Approved by ORVP. GSU encodes in the master monitoring sheet, retains a reference copy, and endorses to End-User for RFQ creation.</p>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>PR Number & Ref</th>
+                  <th>Project Title</th>
+                  <th>Approved By (ORVP)</th>
+                  <th>Approved ABC</th>
+                  <th>Monitoring Action</th>
+                </tr>
+              </thead>
+              <tbody id="step6QueueTableBody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 3: Endorsed RFQs Awaiting GSU Approval (Step 7B Queue) -->
+        <div class="content-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h3>Endorsed RFQs Awaiting GSU Approval</h3>
+              <p>Prepared by End-Users. Review RFQ details and PhilGEPS reference, then approve and endorse to the Canvasser.</p>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>RFQ &amp; PR Reference</th>
+                  <th>Project Title</th>
+                  <th>Mode &amp; PhilGEPS</th>
+                  <th>Approved ABC</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="step7bQueueTableBody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Step 4 Modal: Assign PR Number & Recommend -->
+        <div class="modal-overlay" id="assignPrModal">
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3 class="modal-title">Assign PR Number &amp; Recommend Approval</h3>
+              <button class="modal-close-btn" data-modal-close>✕</button>
+            </div>
+            <div class="modal-body">
+              <form id="step4Form">
+                <input type="hidden" id="modalRecordId">
+                <div class="form-group">
+                  <label class="form-label">Project Title</label>
+                  <input type="text" id="modalPrTitle" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Assign Official PR Number *</label>
+                  <input type="text" id="modalPrNumber" class="form-input" style="font-weight: 700; color: var(--color-deep-green);" placeholder="PRO IX-2026-XXXX" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PPMP / Budget Verification Confirmation</label>
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="modalPpmpVerified" checked required>
+                    <span>Verified item exists in approved PPMP with sufficient remaining balance.</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">GSU Recommendation Remarks (CO No. 2018-026) *</label>
+                  <textarea id="modalGsuRemarks" class="form-input" style="height: 70px; padding: 10px;" required>Purchase Request documents complete and verified against PPMP. Recommending approval to RVP / HoPE.</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                  Endorse to ORVP / HoPE for Approval
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 6 Modal: Encode in Google Sheet Monitoring -->
+        <div class="modal-overlay" id="encodeSheetModal">
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3 class="modal-title">Encode Approved PR in Monitoring Tool</h3>
+              <button class="modal-close-btn" data-modal-close>✕</button>
+            </div>
+            <div class="modal-body">
+              <form id="step6Form">
+                <input type="hidden" id="modal6RecordId">
+                <div class="form-group">
+                  <label class="form-label">Approved PR Reference</label>
+                  <input type="text" id="modal6PrNumber" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Monitoring Tool Google Sheet Reference Row *</label>
+                  <input type="text" id="modal6SheetRef" class="form-input" value="GSheet-PROIX-PR-2026-Tab2#Row145" required>
+                </div>
+                <div class="form-group">
+                  <label class="checkbox-container">
+                    <input type="checkbox" id="modal6RetainCopy" checked required>
+                    <span>Retained official copy of approved PR in GSU filing repository.</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Encoding Date</label>
+                  <input type="text" id="modal6Date" class="form-input" readonly>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                  Complete Recording &amp; Endorse to End-User for RFQ
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 7B Modal: GSU RFQ Approval -->
+        <div class="modal-overlay" id="approveRfqModal">
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3 class="modal-title">GSU RFQ Review &amp; Approval</h3>
+              <button class="modal-close-btn" data-modal-close>✕</button>
+            </div>
+            <div class="modal-body">
+              <form id="step7bForm">
+                <input type="hidden" id="modal7bRecordId">
+                <div class="form-group">
+                  <label class="form-label">RFQ &amp; PR Reference</label>
+                  <input type="text" id="modal7bRfqRef" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Project Title &amp; ABC</label>
+                  <input type="text" id="modal7bTitle" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PhilGEPS / Delivery Summary</label>
+                  <input type="text" id="modal7bMeta" class="form-input" readonly>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">GSU RFQ Approval Remarks *</label>
+                  <textarea id="modal7bRemarks" class="form-input" style="height: 75px; padding: 10px;" required>RFQ reviewed and verified against approved PR and TOR/TS. Approved for supplier canvassing.</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                  Approve RFQ &amp; Endorse to Canvasser
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/workflow-store.js?v=19"></script>
+  <script src="../js/main.js?v=26"></script>
+  <script src="../js/navigation.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSidebar('gsu-desk');
+      renderTopbar();
+
+      function refreshQueues() {
+        const records = window.workflowStore.getRecords();
+
+        // Step 4 Queue: Records at currentStep === 4
+        const step4Queue = records.filter(r => r.currentStep === 4 && !r.disapproved);
+        const tbody4 = document.getElementById('step4QueueTableBody');
+        if (step4Queue.length === 0) {
+          tbody4.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--color-text-muted); padding: 30px;">No incoming PRs pending GSU number assignment.</td></tr>`;
+        } else {
+          tbody4.innerHTML = step4Queue.map(r => `
+            <tr>
+              <td><span class="code-pill">${r.id}</span></td>
+              <td>
+                <div class="item-name">${r.title}</div>
+                <div class="item-category">${r.purpose ? r.purpose.substring(0, 45) + '...' : ''}</div>
+              </td>
+              <td>${r.requestingOffice}</td>
+              <td class="amount-cell text-deep">${formatCurrency(r.abc)}</td>
+              <td><span class="badge badge-neutral">${r.procurementMethod}</span></td>
+              <td style="text-align: right;">
+                <button class="btn btn-sm btn-primary" onclick="openStep4Modal('${r.id}')">
+                  Assign PR # & Recommend
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // Step 6 Queue: Records at currentStep === 6
+        const step6Queue = records.filter(r => r.currentStep === 6 && !r.disapproved);
+        const tbody6 = document.getElementById('step6QueueTableBody');
+        if (step6Queue.length === 0) {
+          tbody6.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--color-text-muted); padding: 30px;">No approved PRs awaiting GSU Google Sheet encoding.</td></tr>`;
+        } else {
+          tbody6.innerHTML = step6Queue.map(r => `
+            <tr>
+              <td>
+                <span class="code-pill" style="background: #EBF3EE; color: var(--color-deep-green); font-weight: 700;">${r.prNumber}</span>
+                <div style="font-size: 0.72rem; color: var(--color-text-muted);">${r.id}</div>
+              </td>
+              <td>
+                <div class="item-name">${r.title}</div>
+                <div class="item-category">${r.requestingOffice}</div>
+              </td>
+              <td>
+                <span class="badge badge-success">Approved by ORVP</span>
+              </td>
+              <td class="amount-cell text-deep">${formatCurrency(r.abc)}</td>
+              <td style="text-align: right;">
+                <button class="btn btn-sm btn-primary" onclick="openStep6Modal('${r.id}')">
+                  Encode in Google Sheet
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // Step 7B Queue: Records at currentStep === 7.5
+        const step7bQueue = records.filter(r => r.currentStep === 7.5 && !r.disapproved);
+        const tbody7b = document.getElementById('step7bQueueTableBody');
+        if (step7bQueue.length === 0) {
+          tbody7b.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--color-text-muted); padding: 30px;">No RFQs currently awaiting GSU approval.</td></tr>`;
+        } else {
+          tbody7b.innerHTML = step7bQueue.map(r => `
+            <tr>
+              <td>
+                <span class="code-pill" style="background: #EBF3EE; color: var(--color-deep-green); font-weight: 700;">${r.rfqNumber || 'RFQ-Pending'}</span>
+                <div style="font-size: 0.72rem; color: var(--color-text-muted);">${r.prNumber || r.id}</div>
+              </td>
+              <td>
+                <div class="item-name">${r.title}</div>
+                <div class="item-category">${r.requestingOffice}</div>
+              </td>
+              <td>
+                <span class="badge badge-neutral">${r.procurementMethod}</span>
+                <div style="font-size: 0.72rem; color: var(--color-text-muted); margin-top: 2px;">PhilGEPS: ${r.step7Data?.philgepsRefNo || 'N/A'}</div>
+              </td>
+              <td class="amount-cell text-deep">${formatCurrency(r.abc)}</td>
+              <td style="text-align: right;">
+                <button class="btn btn-sm btn-primary" onclick="openStep7bModal('${r.id}')">
+                  Review &amp; Approve RFQ
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      refreshQueues();
+
+      // Open Modal 4
+      window.openStep4Modal = function(recordId) {
+        const r = window.workflowStore.getRecordById(recordId);
+        if (!r) return;
+        document.getElementById('modalRecordId').value = r.id;
+        document.getElementById('modalPrTitle').value = r.title;
+        document.getElementById('modalPrNumber').value = r.prNumber !== 'Pending Assignment' ? r.prNumber : (window.workflowStore.generateNextPrNumber ? window.workflowStore.generateNextPrNumber() : 'PRO IX-2026-0001');
+        document.getElementById('assignPrModal').classList.add('active');
+      };
+
+      // Open Modal 6
+      window.openStep6Modal = function(recordId) {
+        const r = window.workflowStore.getRecordById(recordId);
+        if (!r) return;
+        document.getElementById('modal6RecordId').value = r.id;
+        document.getElementById('modal6PrNumber').value = `${r.prNumber} - ${r.title}`;
+        document.getElementById('modal6Date').value = new Date().toISOString().replace('T', ' ').substring(0, 16);
+        document.getElementById('encodeSheetModal').classList.add('active');
+      };
+
+      // Form 4 Submit -> Advance to Step 5 (ORVP Queue)
+      document.getElementById('step4Form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('modalRecordId').value;
+        const prNum = document.getElementById('modalPrNumber').value;
+        const remarks = document.getElementById('modalGsuRemarks').value;
+        const record = window.workflowStore.getRecordById(id);
+        if (!canActOnStep(record, 4)) {
+          alert('Action Blocked: This PR is not currently endorsed to GSU PR Number Assignment.');
+          return;
+        }
+
+        record.prNumber = prNum;
+        record.currentStep = 5;
+        record.status = 'Pending ORVP Approval';
+        record.step4Data = {
+          assignedPRNumber: prNum,
+          gsuOfficer: 'Mr. Roberto De Vera (GSU)',
+          recommendDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          gsuRemarks: remarks
+        };
+
+        window.workflowStore.addAuditHistory(
+          record.id,
+          4,
+          'GSU',
+          `Assigned PR Number ${prNum} & Recommended Approval to ORVP/HoPE`,
+          remarks
+        );
+
+        window.workflowStore.saveRecord(record);
+        e.target.reset();
+        document.getElementById('assignPrModal').classList.remove('active');
+        alert(`PR Number [${prNum}] assigned. Record forwarded to the Office of the Regional Vice President (ORVP) for executive sign-off.`);
+        refreshQueues();
+        window.location.href = `../dashboard.html?id=${record.id}#workflowTrackerSection`;
+      });
+
+      document.getElementById('step6Form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('modal6RecordId').value;
+        const sheetRef = document.getElementById('modal6SheetRef').value;
+        const record = window.workflowStore.getRecordById(id);
+        if (!canActOnStep(record, 6)) {
+          alert('Action Blocked: This PR is not currently endorsed to GSU Monitoring.');
+          return;
+        }
+
+        record.currentStep = 7;
+        record.status = 'Pending RFQ Preparation';
+        record.step6Data = {
+          googleSheetRef: sheetRef,
+          recordedDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          retainedCopyArchived: true,
+          endorsedToUserDate: new Date().toISOString().replace('T', ' ').substring(0, 16)
+        };
+
+        window.workflowStore.addAuditHistory(
+          record.id,
+          6,
+          'GSU',
+          `Encoded approved PR in monitoring sheet (${sheetRef}) & retained copy`,
+          'Endorsed to End-User for RFQ preparation.'
+        );
+
+        window.workflowStore.saveRecord(record);
+        e.target.reset();
+        document.getElementById('encodeSheetModal').classList.remove('active');
+        alert(`Approved PR recorded in monitoring sheet. Record endorsed to End-User to prepare Request for Quotation (RFQ).`);
+        refreshQueues();
+        window.location.href = `../dashboard.html?id=${record.id}#workflowTrackerSection`;
+      });
+      // Open Modal 7B
+      window.openStep7bModal = function(recordId) {
+        const r = window.workflowStore.getRecordById(recordId);
+        if (!r) return;
+        document.getElementById('modal7bRecordId').value = r.id;
+        document.getElementById('modal7bRfqRef').value = `${r.rfqNumber || 'RFQ'} • ${r.prNumber || r.id}`;
+        document.getElementById('modal7bTitle').value = `${r.title} (${formatCurrency(r.abc)})`;
+        document.getElementById('modal7bMeta').value = `PhilGEPS: ${r.step7Data?.philgepsRefNo || 'N/A'} | Delivery: ${r.step7Data?.deliveryPeriod || 'Standard'}`;
+        document.getElementById('approveRfqModal').classList.add('active');
+      };
+
+      document.getElementById('step7bForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('modal7bRecordId').value;
+        const remarks = document.getElementById('modal7bRemarks').value.trim();
+        const record = window.workflowStore.getRecordById(id);
+        if (!canActOnStep(record, 7.5)) {
+          alert('Action Blocked: This RFQ is not currently endorsed to GSU for approval.');
+          return;
+        }
+
+        record.currentStep = 8;
+        record.status = 'Under Supplier Canvassing';
+        record.gsuRfqApproval = {
+          approvedBy: 'Mr. Roberto De Vera (GSU)',
+          approvedDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          remarks
+        };
+
+        window.workflowStore.addAuditHistory(
+          record.id,
+          7,
+          'GSU',
+          `Approved RFQ ${record.rfqNumber} & Endorsed to Canvasser`,
+          remarks
+        );
+
+        window.workflowStore.saveRecord(record);
+        e.target.reset();
+        document.getElementById('approveRfqModal').classList.remove('active');
+        alert(`RFQ [${record.rfqNumber}] approved by GSU! Now endorsed to the Canvassing Desk.`);
+        refreshQueues();
+        window.location.href = `../dashboard.html?id=${record.id}#workflowTrackerSection`;
+      });
+    });
+  </script>
+</body>
+</html>

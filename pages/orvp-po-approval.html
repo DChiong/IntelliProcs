@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IntelliProc – ORVP Purchase Order (PO) Approval</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    .po-doc-preview {
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #1E293B;
+      margin-top: 16px;
+    }
+    .po-doc-heading {
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 1rem;
+      color: var(--color-deep-green);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--color-deep-green);
+    }
+    .po-preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.78rem;
+    }
+    .po-preview-table th {
+      background: #F4FAF6;
+      border: 1px solid var(--color-border);
+      padding: 7px 8px;
+      text-align: left;
+      font-weight: 700;
+      color: var(--color-deep-green);
+    }
+    .po-preview-table td {
+      border: 1px solid var(--color-border-light);
+      padding: 7px 8px;
+    }
+    @media print {
+      .sidebar, .topbar, .po-no-print, #stepGateNoticeBanner {
+        display: none !important;
+      }
+      .main-wrapper {
+        margin-left: 0 !important;
+      }
+      .upload-card-container {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-shell">
+    <div id="sidebar-container"></div>
+
+    <div class="main-wrapper">
+      <div id="topbar-container"></div>
+
+      <main class="page-container">
+
+        <!-- Page Header -->
+        <div class="page-header-row po-no-print">
+          <div class="page-title-group">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+              <span class="badge badge-success">PO Approval</span>
+              <span class="text-muted" style="font-size: 0.82rem;">Responsible: <strong>Office of the Regional Vice President (ORVP)</strong></span>
+              <span class="badge badge-neutral" style="font-size: 0.75rem;">Executive Order Sign-off</span>
+            </div>
+            <h1>ORVP Purchase Order (PO) Approval</h1>
+            <p>Review Purchase Orders prepared by the BAC Secretariat, verify supplier terms, delivery schedule, and funds availability, then approve for Notice to Proceed (NTP).</p>
+          </div>
+          <div class="header-action-group">
+            <a href="../dashboard.html#workflowTrackerSection" class="btn btn-secondary">Workflow Tracker</a>
+          </div>
+        </div>
+
+        <div class="upload-card-container">
+          <!-- Left: Pending PO Dossier & Document Preview -->
+          <div class="card" style="padding: 30px;">
+            <div class="po-no-print"
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--color-border-light); padding-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--color-deep-green);">
+                Purchase Order (PO) Executive Dossier
+              </h3>
+              <select id="poApprovalSelector" class="form-input"
+                style="width: 300px; padding: 6px 12px; height: 36px; font-weight: 600;">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <div id="poDossierContent">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Right: Executive Action Panel -->
+          <div class="po-no-print">
+            <div class="upload-instructions-card">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--color-deep-green); margin-bottom: 8px;">
+                Executive PO Action &amp; Sign-off
+              </h3>
+              <p style="font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Approving this Purchase Order endorses it to the <strong>BAC Secretariat</strong> to issue the official Notice to Proceed (NTP).
+              </p>
+
+              <form id="orvpPoActionForm">
+                <div class="form-group">
+                  <label class="form-label">Approving Signatory</label>
+                  <input type="text" class="form-input"
+                    value="Paolo Johann C. Perez (Office of the Regional Vice President)" readonly>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="orvpPoRemarks">Executive Remarks / Directive *</label>
+                  <textarea id="orvpPoRemarks" class="form-input" style="height: 100px; padding: 12px; resize: vertical;"
+                    required>Purchase Order (PO) reviewed and found in order. Approved and endorsed to BAC Secretariat for issuance of the Notice to Proceed (NTP).</textarea>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+                  <button type="button" class="btn btn-primary" id="btnApprovePo" style="padding: 12px;">
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Approve PO &amp; Endorse to BAC Sec (NTP)
+                  </button>
+
+                  <button type="button" class="btn btn-danger" id="btnRejectPo" style="padding: 10px;">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Reject &amp; Return PO to BAC Secretariat
+                  </button>
+                </div>
+              </form>
+
+              <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-border-light);">
+                <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="window.print()">
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                  Print Purchase Order Preview
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/workflow-store.js?v=19"></script>
+  <script src="../js/main.js?v=26"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSidebar('orvp-po-approval');
+      renderTopbar();
+
+      const selector = document.getElementById('poApprovalSelector');
+      const dossier = document.getElementById('poDossierContent');
+      const remEl = document.getElementById('orvpPoRemarks');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryId = urlParams.get('id');
+
+      function populatePoSelector(preferredId = '') {
+        const pending = window.workflowStore.getRecords().filter(r => canActOnStep(r, 13.5));
+        if (pending.length === 0) {
+          selector.innerHTML = `<option value="">-- No Pending POs for ORVP Approval --</option>`;
+          selector.value = '';
+          return pending;
+        }
+        selector.innerHTML = pending.map(r => `
+          <option value="${r.id}">${r.poNumber && r.poNumber !== 'Unassigned' ? r.poNumber : r.id} – ${r.title.substring(0, 28)}...</option>
+        `).join('');
+        if (preferredId && pending.some(r => r.id === preferredId)) {
+          selector.value = preferredId;
+        }
+        return pending;
+      }
+
+      function clearPoApprovalForm() {
+        dossier.innerHTML = `<p class="text-muted" style="padding: 28px 0; text-align: center;">No pending Purchase Orders currently endorsed to the Office of the Regional Vice President (ORVP).</p>`;
+        if (remEl) remEl.value = '';
+        enforceStepGate(null, 13.5, ['#btnApprovePo', '#btnRejectPo']);
+      }
+
+      function renderPoDossier(id) {
+        const r = window.workflowStore.getRecordById(id);
+        if (!r) {
+          clearPoApprovalForm();
+          return;
+        }
+
+        const po = r.step13Data || {};
+        const poTotal = po.totalAmount || r.step9Data?.winningPrice || r.abc;
+        const poItems = (po.items && po.items.length > 0)
+          ? po.items
+          : [{ stockNo: '1', unit: 'Lot', desc: r.title, qty: 1, unitCost: poTotal, amount: poTotal }];
+
+        if (remEl && !remEl.value.trim()) {
+          remEl.value = 'Purchase Order (PO) reviewed and found in order. Approved and endorsed to BAC Secretariat for issuance of the Notice to Proceed (NTP).';
+        }
+
+        dossier.innerHTML = `
+          <div style="background: var(--color-canvas); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--color-border); margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <span class="code-pill" style="font-size: 0.88rem; font-weight: 800;">${po.poNumber || r.poNumber || 'PO'}</span>
+                <span class="badge badge-warning" style="margin-left: 8px;">Pending ORVP Approval</span>
+              </div>
+              <div class="amount-cell text-deep" style="font-size: 1.3rem;">
+                ${formatCurrency(poTotal)}
+              </div>
+            </div>
+
+            <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--color-deep-green); margin-bottom: 6px;">
+              ${r.title}
+            </h4>
+            <p style="font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 14px;">
+              Total Amount in Words: <strong>${po.amountInWords || formatCurrency(poTotal)}</strong>
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 0.8rem; border-top: 1px dashed var(--color-border); padding-top: 12px;">
+              <div>
+                <span class="text-muted">Supplier:</span><br>
+                <strong>${po.supplier || r.step9Data?.winningSupplier || '—'}</strong>
+              </div>
+              <div>
+                <span class="text-muted">PO Date / Mode:</span><br>
+                <strong>${po.poDate || '—'} • ${po.mode || r.procurementMethod || '—'}</strong>
+              </div>
+              <div>
+                <span class="text-muted">NOA Ref / Sheet Ref:</span><br>
+                <strong>${r.noaNumber || '—'} • ${po.encodedSheetRef || '—'}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="po-doc-preview">
+            <div class="po-doc-heading">PURCHASE ORDER</div>
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-light);">
+              <div>
+                <div><strong>Supplier:</strong> ${po.supplier || '—'}</div>
+                <div><strong>Address:</strong> ${po.address || '—'}</div>
+                <div><strong>TIN / Tel No.:</strong> ${po.tin || '—'} ${po.telNo ? '• ' + po.telNo : ''}</div>
+              </div>
+              <div>
+                <div><strong>P.O. No.:</strong> ${po.poNumber || r.poNumber || '—'}</div>
+                <div><strong>Date:</strong> ${po.poDate || '—'}</div>
+                <div><strong>Mode:</strong> ${po.mode || r.procurementMethod || '—'}</div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; font-size: 0.78rem;">
+              <div>
+                <div><strong>Place of Delivery:</strong> ${po.placeOfDelivery || '—'}</div>
+                <div><strong>Date of Delivery:</strong> ${po.dateOfDelivery || '—'}</div>
+              </div>
+              <div>
+                <div><strong>Delivery Term:</strong> ${po.deliveryTerm || '—'}</div>
+                <div><strong>Payment Term:</strong> ${po.paymentTerm || '—'}</div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="po-preview-table">
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">Stock No.</th>
+                    <th style="width: 70px;">Unit</th>
+                    <th>Description</th>
+                    <th style="width: 60px; text-align: right;">Qty</th>
+                    <th style="width: 105px; text-align: right;">Unit Cost</th>
+                    <th style="width: 110px; text-align: right;">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${poItems.map((it, idx) => {
+                    const amt = it.amount !== undefined ? it.amount : ((parseFloat(it.qty) || 0) * (parseFloat(it.unitCost) || 0));
+                    return `
+                      <tr>
+                        <td>${it.stockNo || (idx + 1)}</td>
+                        <td>${it.unit || 'Unit'}</td>
+                        <td>${it.desc || it.item || '—'}</td>
+                        <td style="text-align: right;">${it.qty || 1}</td>
+                        <td style="text-align: right;">${formatCurrency(it.unitCost || 0)}</td>
+                        <td style="text-align: right; font-weight: 700;">${formatCurrency(amt)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                  <tr style="background: #F4FAF6; font-weight: 800;">
+                    <td colspan="5" style="text-align: right; color: var(--color-deep-green);">Total PO Amount:</td>
+                    <td style="text-align: right; color: var(--color-deep-green);">${formatCurrency(poTotal)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--color-border); font-size: 0.76rem;">
+              <div>
+                <div><strong>Fund Cluster:</strong> ${po.fundCluster || '—'}</div>
+                <div><strong>Funds Available:</strong> ${po.fundsAvailable || '—'}</div>
+              </div>
+              <div>
+                <div><strong>ORS / BURS No.:</strong> ${po.orsNo || '—'}</div>
+                <div><strong>ORS Date / Amount:</strong> ${po.orsDate || '—'} ${po.orsAmount ? '• ' + po.orsAmount : ''}</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        enforceStepGate(r, 13.5, ['#btnApprovePo', '#btnRejectPo']);
+      }
+
+      const pendingPos = populatePoSelector(queryId || '');
+      selector.addEventListener('change', () => {
+        if (!selector.value) clearPoApprovalForm();
+        else renderPoDossier(selector.value);
+      });
+      if (pendingPos.length > 0) renderPoDossier(selector.value);
+      else clearPoApprovalForm();
+
+      // Approve PO -> Endorse to BAC Secretariat for Notice to Proceed (NTP)
+      document.getElementById('btnApprovePo').addEventListener('click', () => {
+        const record = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(record, 13.5)) {
+          alert('Action Blocked: This Purchase Order has not been endorsed to ORVP for approval yet.');
+          return;
+        }
+
+        const remarks = (remEl?.value || '').trim() || 'Purchase Order approved by ORVP.';
+        const approver = 'Paolo Johann C. Perez (Office of the Regional Vice President)';
+        const approvedDateStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
+        record.currentStep = 14;
+        record.status = 'PO Approved by ORVP – Pending Notice to Proceed (NTP)';
+        record.poApprovedByOrvp = true;
+        record.poReturnedByOrvp = false;
+        record.poReturnRemarks = '';
+        record.step13Data = {
+          ...(record.step13Data || {}),
+          poApproved: true,
+          orvpApproval: {
+            approvedBy: approver,
+            approvalDate: approvedDateStr,
+            action: 'Approved',
+            remarks
+          }
+        };
+
+        window.workflowStore.addAuditHistory(
+          record.id,
+          13,
+          'ORVP',
+          `Approved Purchase Order (${record.poNumber || record.id}) & Endorsed to BAC Secretariat for NTP`,
+          `${remarks} Endorsed to BAC Secretariat to issue the Notice to Proceed (NTP).`
+        );
+
+        window.workflowStore.saveRecord(record);
+        const approvedPoNum = record.poNumber || record.id;
+        populatePoSelector();
+        clearPoApprovalForm();
+        alert(`Purchase Order [${approvedPoNum}] has been APPROVED by ${approver}!\n\nIt has been endorsed to the BAC Secretariat to issue the Notice to Proceed (NTP).`);
+        window.location.href = `../dashboard.html?id=${record.id}#workflowTrackerSection`;
+      });
+
+      // Reject / Return PO -> Return to BAC Secretariat
+      document.getElementById('btnRejectPo').addEventListener('click', () => {
+        const record = window.workflowStore.getRecordById(selector.value);
+        if (!canActOnStep(record, 13.5)) {
+          alert('Action Blocked: This Purchase Order has not been endorsed to ORVP for approval yet.');
+          return;
+        }
+
+        const remarks = prompt(
+          'Enter the reason / remarks for returning this Purchase Order (PO) to BAC Secretariat:',
+          'Returned for revision: please verify delivery terms, unit costs, or ORS funding details.'
+        );
+        if (!remarks || !remarks.trim()) return;
+
+        const cleanRemarks = remarks.trim();
+        record.currentStep = 13;
+        record.status = 'PO Returned by ORVP to BAC Secretariat';
+        record.poApprovedByOrvp = false;
+        record.poReturnedByOrvp = true;
+        record.poReturnRemarks = cleanRemarks;
+
+        window.workflowStore.addAuditHistory(
+          record.id,
+          13,
+          'ORVP',
+          `Returned Purchase Order (${record.poNumber || record.id}) to BAC Secretariat`,
+          cleanRemarks
+        );
+
+        window.workflowStore.saveRecord(record);
+        const returnedPoNum = record.poNumber || record.id;
+        populatePoSelector();
+        clearPoApprovalForm();
+        alert(`Purchase Order [${returnedPoNum}] has been returned to the BAC Secretariat with remarks:\n\n"${cleanRemarks}"`);
+        window.location.href = `../dashboard.html?id=${record.id}#workflowTrackerSection`;
+      });
+    });
+  </script>
+</body>
+
+</html>
